@@ -1,23 +1,21 @@
 cask "oxiguitar-midi" do
-  version "0.2.0"
-  sha256 "70dc8c1a8d5c4dc5361e05a75c1d10b5d657b5e4e03a63ef13ae7bfed94b2011"
+  version "1.0.0"
+  sha256 "7e599d80af3be989e5da99a31f69adc27f295665004745c0d7b3fab7e826d9b1"
 
   url "https://github.com/mateusrdp/oxiguitar-midi/releases/download/v#{version}/oxiguitar-midi-#{version}-macos-universal.zip"
-  name "OxiGuitar plugin: midi"
-  desc "OxiGuitar's MIDI plugin: SoundFont and SFZ sound sets"
+  name "OxiGuitar MIDI"
+  desc "Plays OxiGuitar scores with SoundFont, DLS and SFZ sound sets"
   homepage "https://github.com/mateusrdp/oxiguitar-midi"
 
-  artifact "midi-0.2.0-macos-universal.oxp", target: "~/Library/Application Support/OxiGuitar/plugins/midi-0.2.0-macos-universal.oxp"
+  artifact "midi-#{version}-macos-universal.oxp",
+           target: "~/Library/Application Support/OxiGuitar/plugins/midi-#{version}-macos-universal.oxp"
 
-  # The plugin is ad-hoc signed, not notarized (no Apple certificate is paid
-  # for), so the mark the download leaves on it is taken off.
-  postflight do
-    [
-      "#{Dir.home}/Library/Application Support/OxiGuitar/plugins/midi-0.2.0-macos-universal.oxp",
-    ].each do |path|
-      system_command "/usr/bin/xattr", args: ["-d", "com.apple.quarantine", path], must_succeed: false
-    end
+  # The plugin is ad-hoc signed, not notarized, so macOS can refuse to load it
+  # while it carries the download's quarantine mark. It is cleared before the
+  # move because the steps' sandbox can't write to the home folder.
+  preflight_steps do
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{staged_path}}"]
   end
 
-  zap trash: "~/Library/Application Support/OxiGuitar/plugins/midi-0.2.0-macos-universal.oxp"
+  zap :not_required
 end

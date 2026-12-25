@@ -1,45 +1,92 @@
-# homebrew-oxiguitar
+# oxiguitar-homebrew
 
 Homebrew tap for OxiGuitar and its plugins
 
 Part of [OxiGuitar](https://github.com/mateusrdp/oxiguitar), a free, open-source
 guitar tablature and score viewer, editor and player for Windows, macOS and
-Linux. The user manual and the plugin developer guide live in the
-[OxiGuitar repository](https://github.com/mateusrdp/oxiguitar).
+Linux.
 
-## Using the tap
+## Installing
+
+In Terminal, with [Homebrew](https://brew.sh) installed:
 
 ```sh
-brew tap mateusrdp/oxiguitar
+brew tap mateusrdp/oxiguitar https://github.com/mateusrdp/oxiguitar-homebrew
+brew trust mateusrdp/oxiguitar
 brew install --cask oxiguitar
 ```
 
-`oxiguitar` brings the essential plugins (`oxiguitar-guitarpro` and
-`oxiguitar-midi`) and suggests, in what `brew` prints after installing it,
-`oxiguitar-nam` (amp models) and `oxiguitar-eq` (an equalizer). The others are
-casks of the same name pattern, such as `oxiguitar-wav` or
-`oxiguitar-coreaudio`; `brew upgrade` keeps all of them current.
+Homebrew asks you to trust any tap that isn't its own before it loads
+anything from it. Trust the whole tap, as above: trusting only `oxiguitar`
+isn't enough, because it brings plugins from the same tap.
 
-A plugin cask puts the plugin's file in
-`~/Library/Application Support/OxiGuitar/plugins` and takes off the quarantine
-mark the download leaves on it. Nothing is signed with an Apple certificate
-(none is paid for), so macOS may ask you to allow OxiGuitar once under System
-Settings, Privacy and Security, "Open Anyway".
+The first time you open OxiGuitar, macOS stops it because it isn't notarized
+(the project doesn't pay Apple for that). Allow it in **System Settings →
+Privacy & Security → Open Anyway**.
+
+`brew upgrade` keeps OxiGuitar and its plugins up to date, and
+`brew uninstall --cask` followed by the names removes them.
+
+### Plugins
+
+`oxiguitar` brings the plugins it needs to open Guitar Pro files and play them:
+`oxiguitar-guitarpro`, `oxiguitar-midi` and `oxiguitar-coreaudio`. The others
+are installed the same way, for example:
+
+```sh
+brew install --cask oxiguitar-nam oxiguitar-eq oxiguitar-export
+```
+
+| Cask | What it does |
+| --- | --- |
+| `oxiguitar-ai` | A chat with a language model that reads and writes the score. |
+| `oxiguitar-clips` | Plays audio files along with the score. |
+| `oxiguitar-eq` | A three-band or ten-band equalizer on any track. |
+| `oxiguitar-export` | Exports audio as WAV, FLAC, MP3 or Opus. |
+| `oxiguitar-midi-file` | Opens and saves Standard MIDI Files. |
+| `oxiguitar-musicxml` | Opens and saves MusicXML. |
+| `oxiguitar-nam` | Amp models and cabinets on guitar and bass tracks. |
+| `oxiguitar-picking` | Plays notes as they are picked: down or up, with a pick or the fingers. |
+| `oxiguitar-powertab` | Opens and saves Power Tab Editor files (.ptb). |
+| `oxiguitar-temperament` | Plays fretted tracks with a real guitar's tuning quirks. |
+| `oxiguitar-tuxguitar` | Opens and saves TuxGuitar 2 files. |
+| `oxiguitar-vibrato` | Gives each vibrato its own depth, speed and randomness, and plays it. |
+| `oxiguitar-volume` | A volume pedal on every track: fades and swells drawn on each beat. |
+| `oxiguitar-wah` | Writes and plays wah-wah marks. |
+
+If you installed a plugin with its `.pkg` before, delete its file from
+`~/Library/Application Support/OxiGuitar/plugins` so that Homebrew's copy is
+the only one.
+
+### Intel Macs
+
+The casks work on Intel and Apple silicon, but Homebrew itself no longer
+supports Intel Macs and stops running on them in September 2027. On an Intel
+Mac, the `.dmg` and `.pkg` installers from each project's releases page are the
+safer choice.
 
 ## How it works
 
-Casks are made, not written. When a repository's release is published, its
-publish workflow sends the event `plugin-published` here (secret
-`PACKAGES_TOKEN` over there), `update.yml` runs `scripts/make-cask.sh`, which
-reads the release's macOS file and `SHA256SUMS`, and opens a pull request
-with the new cask; merging it updates the tap. `update.yml` can also be run by
-hand with a repository and a tag. It needs the secret `PACKAGES_TOKEN` here
-too, a token of the maintainer's with contents and pull-request write access
-to this repository (a pull request made with the built-in token starts no CI
-and cannot be merged).
+Each project has one cask with the name of its repository. It takes the macOS
+file of the project's release, checks it against its SHA-256, and puts the
+plugin in `~/Library/Application Support/OxiGuitar/plugins`, without the
+quarantine mark the download leaves on it.
 
-CI installs every cask on macOS and checks that no plugin it installed is
-still quarantined.
+When a release of OxiGuitar or a plugin is published, its publish workflow
+sends the event `plugin-published` here. The workflow
+[`update.yml`](.github/workflows/update.yml) then runs
+[`scripts/update-casks.sh`](scripts/update-casks.sh), which sets the version and
+SHA-256 of every cask to its latest release, and opens one pull request.
+Merging it updates the tap. The workflow can also be run by hand. It needs the
+secret `PACKAGES_TOKEN`, a token of the maintainer's with contents and
+pull-request write access to this repository (a pull request made with the
+built-in token starts no CI and can't be merged).
+
+CI installs every cask on macOS with the current Homebrew, checks that no
+plugin is quarantined or forgotten by its cask, and uninstalls them all.
+
+To add a plugin, copy the cask of another one, change its names and
+description, and run `scripts/update-casks.sh`.
 
 ## Licence
 

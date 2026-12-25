@@ -1,12 +1,15 @@
 cask "oxiguitar" do
-  version "0.13.0"
-  sha256 "13bcfba937f4f7b33d53c001dff894bf45f7307d8bff325eb0ed7a2f9eb9436f"
+  version "1.0.0"
+  sha256 "bd2b027b65b1e245dc43b97ce909ea5c3a59c47c613d7f82e587bb68bf8a74a0"
 
   url "https://github.com/mateusrdp/oxiguitar/releases/download/v#{version}/OxiGuitar-#{version}-macos-universal.dmg"
   name "OxiGuitar"
-  desc "Guitar tablature and score viewer, editor and player, written in Rust"
+  desc "Guitar tablature and score viewer, editor and player"
   homepage "https://github.com/mateusrdp/oxiguitar"
 
+  # The app holds no plugin: these three open Guitar Pro files, play them and
+  # send the sound to the speakers.
+  depends_on cask: "mateusrdp/oxiguitar/oxiguitar-coreaudio"
   depends_on cask: "mateusrdp/oxiguitar/oxiguitar-guitarpro"
   depends_on cask: "mateusrdp/oxiguitar/oxiguitar-midi"
   depends_on :macos
@@ -18,8 +21,14 @@ cask "oxiguitar" do
     "~/Library/Caches/OxiGuitar",
   ]
 
+  # Casks can't suggest others, so this lists what the .deb and .rpm suggest.
   caveats <<~EOS
+    The first time, macOS asks about OxiGuitar because it isn't notarized: allow it
+    in System Settings > Privacy & Security > Open Anyway.
+
     Suggested plugins, each a cask of its own:
-      brew install --cask mateusrdp/oxiguitar/oxiguitar-nam mateusrdp/oxiguitar/oxiguitar-eq
+      oxiguitar-picking oxiguitar-vibrato oxiguitar-volume oxiguitar-nam
+      oxiguitar-eq oxiguitar-wah oxiguitar-musicxml oxiguitar-midi-file
+      oxiguitar-tuxguitar oxiguitar-powertab
   EOS
 end
