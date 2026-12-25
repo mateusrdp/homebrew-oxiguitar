@@ -63,14 +63,16 @@ jobs:
           ls -l "$plugins"
           quarantined="$(find "$plugins" -name '*.oxp' -xattrname com.apple.quarantine)"
           if [[ -n "$quarantined" ]]; then
-            echo "::error::Still quarantined: $quarantined"
+            echo "$quarantined"
+            echo "::error::Still quarantined: $(wc -l <<< "$quarantined") plugin file(s), listed in the log"
             exit 1
           fi
           # An installed file leaves a link in the Caskroom; a plain file there
           # is a plugin that the release has and its cask doesn't name.
           forgotten="$(find "$(brew --caskroom)" -name '*.oxp' -type f)"
           if [[ -n "$forgotten" ]]; then
-            echo "::error::Not named in its cask: $forgotten"
+            echo "$forgotten"
+            echo "::error::Not named in its cask: $(wc -l <<< "$forgotten") plugin file(s), listed in the log"
             exit 1
           fi
       - name: Uninstall everything
@@ -79,7 +81,8 @@ jobs:
           test ! -e /Applications/OxiGuitar.app
           left="$(find "$HOME/Library/Application Support/OxiGuitar/plugins" -name '*.oxp')"
           if [[ -n "$left" ]]; then
-            echo "::error::Left behind: $left"
+            echo "$left"
+            echo "::error::Left behind: $(wc -l <<< "$left") plugin file(s), listed in the log"
             exit 1
           fi
 
