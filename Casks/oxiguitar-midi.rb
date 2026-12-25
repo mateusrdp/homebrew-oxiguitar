@@ -1,23 +1,27 @@
 cask "oxiguitar-midi" do
-  version "0.2.0"
-  sha256 "70dc8c1a8d5c4dc5361e05a75c1d10b5d657b5e4e03a63ef13ae7bfed94b2011"
+  version "1.0.0"
+  sha256 "7e599d80af3be989e5da99a31f69adc27f295665004745c0d7b3fab7e826d9b1"
 
   url "https://github.com/mateusrdp/oxiguitar-midi/releases/download/v#{version}/oxiguitar-midi-#{version}-macos-universal.zip"
-  name "OxiGuitar plugin: midi"
-  desc "OxiGuitar's MIDI plugin: SoundFont and SFZ sound sets"
+  name "OxiGuitar MIDI"
+  desc "Plays OxiGuitar scores with SoundFont, DLS and SFZ sound sets"
   homepage "https://github.com/mateusrdp/oxiguitar-midi"
 
-  artifact "midi-0.2.0-macos-universal.oxp", target: "~/Library/Application Support/OxiGuitar/plugins/midi-0.2.0-macos-universal.oxp"
+  depends_on :macos
+  container type: :naked
 
-  # The plugin is ad-hoc signed, not notarized (no Apple certificate is paid
-  # for), so the mark the download leaves on it is taken off.
-  postflight do
-    [
-      "#{Dir.home}/Library/Application Support/OxiGuitar/plugins/midi-0.2.0-macos-universal.oxp",
-    ].each do |path|
-      system_command "/usr/bin/xattr", args: ["-d", "com.apple.quarantine", path], must_succeed: false
-    end
+  artifact "midi-#{version}-macos-universal.oxp",
+           target: "~/Library/Application Support/OxiGuitar/plugins/midi-#{version}-macos-universal.oxp"
+
+  # An .oxp file is a tar archive, and Homebrew unpacks an archive it finds
+  # alone in another, so the zip is kept as it is and unzipped here. The
+  # download's quarantine mark is cleared because macOS can refuse to load a
+  # plugin that has it and isn't notarized.
+  preflight_steps do
+    run "/usr/bin/unzip", args: ["-q", "{{staged_path}}/*.zip", "-d", "{{staged_path}}"]
+    remove "*.zip"
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{staged_path}}"]
   end
 
-  zap trash: "~/Library/Application Support/OxiGuitar/plugins/midi-0.2.0-macos-universal.oxp"
+  zap :not_required
 end

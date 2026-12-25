@@ -1,23 +1,27 @@
 cask "oxiguitar-coreaudio" do
-  version "0.1.0"
-  sha256 "4f657ecf38f578da037797b24f3ea2d22f54cb4905a90ea1a175833763019c0d"
+  version "1.0.0"
+  sha256 "9b7e534336019c53fe36c785678698489dc1fc7490f761cb4f419583208d664f"
 
   url "https://github.com/mateusrdp/oxiguitar-coreaudio/releases/download/v#{version}/oxiguitar-coreaudio-#{version}-macos-universal.zip"
-  name "OxiGuitar plugin: coreaudio"
-  desc "OxiGuitar's Core Audio output plugin"
+  name "OxiGuitar Core Audio output"
+  desc "Sends OxiGuitar's sound to the speakers through Core Audio"
   homepage "https://github.com/mateusrdp/oxiguitar-coreaudio"
 
-  artifact "audio-coreaudio-0.1.0-macos-universal.oxp", target: "~/Library/Application Support/OxiGuitar/plugins/audio-coreaudio-0.1.0-macos-universal.oxp"
+  depends_on :macos
+  container type: :naked
 
-  # The plugin is ad-hoc signed, not notarized (no Apple certificate is paid
-  # for), so the mark the download leaves on it is taken off.
-  postflight do
-    [
-      "#{Dir.home}/Library/Application Support/OxiGuitar/plugins/audio-coreaudio-0.1.0-macos-universal.oxp",
-    ].each do |path|
-      system_command "/usr/bin/xattr", args: ["-d", "com.apple.quarantine", path], must_succeed: false
-    end
+  artifact "audio-coreaudio-#{version}-macos-universal.oxp",
+           target: "~/Library/Application Support/OxiGuitar/plugins/audio-coreaudio-#{version}-macos-universal.oxp"
+
+  # An .oxp file is a tar archive, and Homebrew unpacks an archive it finds
+  # alone in another, so the zip is kept as it is and unzipped here. The
+  # download's quarantine mark is cleared because macOS can refuse to load a
+  # plugin that has it and isn't notarized.
+  preflight_steps do
+    run "/usr/bin/unzip", args: ["-q", "{{staged_path}}/*.zip", "-d", "{{staged_path}}"]
+    remove "*.zip"
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{staged_path}}"]
   end
 
-  zap trash: "~/Library/Application Support/OxiGuitar/plugins/audio-coreaudio-0.1.0-macos-universal.oxp"
+  zap :not_required
 end

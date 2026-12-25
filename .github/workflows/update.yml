@@ -1,32 +1,26 @@
-# Updates the cask of a repository whose release was just published, as a pull
+# Brings every cask to its repository's latest published release, as one pull
 # request into develop (merging it is what updates the tap).
 #
-# Started by the `plugin-published` event, which the publish workflow of each
-# OxiGuitar repository sends (secret PACKAGES_TOKEN over there), or by hand
-# with the repository and the tag.
+# Started by the `plugin-published` event, which OxiGuitar and each plugin
+# send when their release is published, or by hand. The event only says that
+# something was published: scripts/update-casks.sh looks at every repository,
+# so several releases in a row end up in the same pull request.
 #
-# Needs the secret PACKAGES_TOKEN in this repository too: a token of the
-# maintainer's that can write contents and pull requests here. A pull request
-# made with the built-in token would not start CI, and could not be merged.
-name: Update a cask
+# Needs the secret PACKAGES_TOKEN: a token of the maintainer's that can write
+# contents and pull requests here. A pull request made with the built-in token
+# would not start CI, and could not be merged.
+name: Update the casks
 
 on:
   repository_dispatch:
     types: [plugin-published]
   workflow_dispatch:
-    inputs:
-      repository:
-        description: "The repository, such as mateusrdp/oxiguitar-midi"
-        required: true
-      tag:
-        description: "The release's tag, such as v0.1.0"
-        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: update-cask
+  group: update-casks
   cancel-in-progress: false
 
 jobs:
@@ -34,43 +28,34 @@ jobs:
     name: Make the pull request
     runs-on: ubuntu-24.04
     env:
-      REPOSITORY: ${{ github.event.client_payload.repository || inputs.repository }}
-      TAG: ${{ github.event.client_payload.tag || inputs.tag }}
       GH_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+      BRANCH: update-casks
     steps:
-      - name: Check the inputs
+      - name: The token is set
         run: |
           if [[ -z "$GH_TOKEN" ]]; then
             echo "::error::The secret PACKAGES_TOKEN isn't set."
             exit 1
           fi
-          [[ "$REPOSITORY" =~ ^mateusrdp/oxiguitar(-[a-z0-9-]+)?$ ]] || { echo "::error::Not an OxiGuitar repository: $REPOSITORY"; exit 1; }
-          [[ "$TAG" =~ ^v[0-9][0-9A-Za-z.+~-]*$ ]] || { echo "::error::Not a version tag: $TAG"; exit 1; }
       - uses: actions/checkout@v7
         with:
           ref: develop
           token: ${{ secrets.PACKAGES_TOKEN }}
-      - name: Write the cask
-        env:
-          # NAM needs the MIDI plugin; the others need nothing.
-          PLUGIN_DEPENDS: ${{ endsWith(github.event.client_payload.repository || inputs.repository, '-nam') && 'oxiguitar-midi' || '' }}
-        run: scripts/make-cask.sh "$REPOSITORY" "$TAG"
+      - run: scripts/update-casks.sh
       - name: Open the pull request
         run: |
-          if [[ -z "$(git status --porcelain Casks)" ]]; then
-            echo "Nothing changed: $REPOSITORY $TAG is in the tap already, or has no macOS file."
+          if git diff --quiet; then
+            echo "Every cask is at its latest release already."
             exit 0
           fi
-          branch="update-${REPOSITORY#mateusrdp/}-$TAG"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$branch"
-          git add Casks
-          git commit -s -q -m "Update ${REPOSITORY#mateusrdp/} to $TAG"
-          # The branch is made here, from develop, every time: a rerun for the
-          # same release (its pull request closed, its branch left behind) replaces it.
-          git push -q --force origin "$branch"
-          jq -n --arg title "Update ${REPOSITORY#mateusrdp/} to $TAG" --arg head "$branch" \
-            --arg body "The cask of $REPOSITORY $TAG, made by scripts/make-cask.sh from the release's macOS file and its SHA256SUMS. Merging it updates the tap." \
-            '{title: $title, head: $head, base: "develop", body: $body}' \
-            | gh api "repos/$GITHUB_REPOSITORY/pulls" --input - --jq .html_url
+          git switch -c "$BRANCH"
+          git commit -qam "Update the casks"
+          # The branch is made from develop every time, so it replaces the one
+          # of an update that isn't merged yet and its pull request follows.
+          git push -q --force origin "$BRANCH"
+          if [[ -z "$(gh pr list --head "$BRANCH" --base develop --json number --jq '.[].number')" ]]; then
+            gh pr create --head "$BRANCH" --base develop --title "Update the casks" \
+              --body "Every cask at its repository's latest release. Merging it updates the tap."
+          fi

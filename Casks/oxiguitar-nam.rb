@@ -1,25 +1,28 @@
 cask "oxiguitar-nam" do
-  version "0.2.0"
-  sha256 "0082396bb23e05f19aef164d328c06797b34df871c3f0663ba487a8309648082"
+  version "1.0.0"
+  sha256 "b49ba54aac452fd34724f2cbcc6383268a37340078b28cb15eec103568fed869"
 
   url "https://github.com/mateusrdp/oxiguitar-nam/releases/download/v#{version}/oxiguitar-nam-#{version}-macos-universal.zip"
-  name "OxiGuitar plugin: nam"
-  desc "OxiGuitar's amp model (NAM) plugin"
+  name "OxiGuitar NAM"
+  desc "Amp models and cabinets on OxiGuitar's guitar and bass tracks"
   homepage "https://github.com/mateusrdp/oxiguitar-nam"
 
   depends_on cask: "mateusrdp/oxiguitar/oxiguitar-midi"
+  depends_on :macos
+  container type: :naked
 
-  artifact "nam-0.2.0-macos-universal.oxp", target: "~/Library/Application Support/OxiGuitar/plugins/nam-0.2.0-macos-universal.oxp"
+  artifact "nam-#{version}-macos-universal.oxp",
+           target: "~/Library/Application Support/OxiGuitar/plugins/nam-#{version}-macos-universal.oxp"
 
-  # The plugin is ad-hoc signed, not notarized (no Apple certificate is paid
-  # for), so the mark the download leaves on it is taken off.
-  postflight do
-    [
-      "#{Dir.home}/Library/Application Support/OxiGuitar/plugins/nam-0.2.0-macos-universal.oxp",
-    ].each do |path|
-      system_command "/usr/bin/xattr", args: ["-d", "com.apple.quarantine", path], must_succeed: false
-    end
+  # An .oxp file is a tar archive, and Homebrew unpacks an archive it finds
+  # alone in another, so the zip is kept as it is and unzipped here. The
+  # download's quarantine mark is cleared because macOS can refuse to load a
+  # plugin that has it and isn't notarized.
+  preflight_steps do
+    run "/usr/bin/unzip", args: ["-q", "{{staged_path}}/*.zip", "-d", "{{staged_path}}"]
+    remove "*.zip"
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{staged_path}}"]
   end
 
-  zap trash: "~/Library/Application Support/OxiGuitar/plugins/nam-0.2.0-macos-universal.oxp"
+  zap :not_required
 end
