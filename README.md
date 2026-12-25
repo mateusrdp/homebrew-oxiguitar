@@ -1,4 +1,4 @@
-# oxiguitar-homebrew
+# homebrew-oxiguitar
 
 Homebrew tap for OxiGuitar and its plugins
 
@@ -11,7 +11,7 @@ Linux.
 In Terminal, with [Homebrew](https://brew.sh) installed:
 
 ```sh
-brew tap mateusrdp/oxiguitar https://github.com/mateusrdp/oxiguitar-homebrew
+brew tap mateusrdp/oxiguitar
 brew trust mateusrdp/oxiguitar
 brew install --cask oxiguitar
 ```
