@@ -7,14 +7,19 @@ cask "oxiguitar-plugin-manager" do
   desc "Lists, updates and removes OxiGuitar's plugins"
   homepage "https://github.com/mateusrdp/oxiguitar-plugin-manager"
 
+  depends_on :macos
+  container type: :naked
+
   artifact "plugin-manager-#{version}-macos-universal.oxp",
            target: "~/Library/Application Support/OxiGuitar/plugins/plugin-manager-#{version}-macos-universal.oxp"
 
-  # The plugin is ad-hoc signed, not notarized, so macOS can refuse to load it
-  # while it carries the download's quarantine mark. It is cleared before the
-  # move because the steps' sandbox can't write to the home folder.
+  # An .oxp file is a tar archive, and Homebrew unpacks an archive it finds
+  # alone in another, so the zip is kept as it is and unzipped here. This also
+  # leaves out the download's quarantine mark, with which macOS can refuse to
+  # load a plugin that isn't notarized.
   preflight_steps do
-    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{staged_path}}"]
+    run "/usr/bin/unzip", args: ["-q", "{{staged_path}}/*.zip", "-d", "{{staged_path}}"]
+    remove "*.zip"
   end
 
   zap :not_required
