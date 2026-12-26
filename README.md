@@ -47,6 +47,7 @@ brew install --cask oxiguitar-nam oxiguitar-eq oxiguitar-export
 | `oxiguitar-musicxml` | Opens and saves MusicXML. |
 | `oxiguitar-nam` | Amp models and cabinets on guitar and bass tracks. |
 | `oxiguitar-picking` | Plays notes as they are picked: down or up, with a pick or the fingers. |
+| `oxiguitar-plugin-manager` | Lists, updates and removes plugin files. Use `brew` for what you installed with `brew`. |
 | `oxiguitar-powertab` | Opens and saves Power Tab Editor files (.ptb). |
 | `oxiguitar-temperament` | Plays fretted tracks with a real guitar's tuning quirks. |
 | `oxiguitar-tuxguitar` | Opens and saves TuxGuitar 2 files. |
