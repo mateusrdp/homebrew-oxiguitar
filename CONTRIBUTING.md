@@ -15,5 +15,7 @@ meets first.
 - Feature branches are squash-merged into `develop`; `develop` is merged
   into `main` with a merge commit.
 - CI must be green. The `ci-success` check sums up every other job.
+- CI installs the casks on macOS only when the maintainer asks for it, with the
+  label `test-macos` ([what CI tests, and when](https://github.com/mateusrdp/oxiguitar-packages/blob/main/docs/manual/src/how-it-works.md#what-ci-tests-and-when)).
 
 You keep the copyright on what you contribute.

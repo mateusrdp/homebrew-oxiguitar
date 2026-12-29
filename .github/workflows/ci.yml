@@ -1,22 +1,37 @@
-# Lints the scripts and tries every cask on macOS. The final job, ci-success,
-# passes only if every other job passed; branch rules require it before
-# anything merges into develop or main.
+# Lints the scripts, checks the casks and installs every one on macOS. The
+# final job, ci-success, passes only if every other job passed; branch rules
+# require it before anything merges into develop or main.
+#
+# Homebrew's own checks run on Linux, for every change. Installing needs a Mac,
+# which GitHub is short of, so it is done only when asked for: with the label
+# test-macos on a pull request, or started by hand. The first job, plan, says
+# which (oxiguitar-packages' plan.yml has the rules).
 name: CI
+# A run started by hand says in the list what it is for.
+run-name: ${{ inputs.systems && format('CI on {0}', inputs.systems) || '' }}
 
 on:
   pull_request:
   push:
     branches: [develop, main]
   workflow_dispatch:
+    inputs:
+      systems:
+        description: "linux: check the casks; macos: install them; or both, space separated"
+        type: string
+        default: linux macos
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  plan:
+    uses: mateusrdp/oxiguitar-packages/.github/workflows/plan.yml@main
+
   scripts:
     name: Scripts
     runs-on: ubuntu-24.04
@@ -32,14 +47,18 @@ jobs:
             exit 1
           fi
 
-  casks:
-    name: Casks (style, install, uninstall)
-    runs-on: macos-15
+  style:
+    name: Casks (style and audit)
+    needs: plan
+    if: needs.plan.outputs.lint == 'true'
+    runs-on: ubuntu-24.04
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_ENV_HINTS: "1"
     steps:
       - uses: actions/checkout@v7
+      # The Linux image has Homebrew, but not on the PATH.
+      - run: echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
       # The rules for casks change with Homebrew, so they are checked against
       # the version users have today, not the runner image's.
       - run: brew update
@@ -51,6 +70,27 @@ jobs:
         run: |
           brew style Casks/*.rb
           brew audit --cask --strict --tap mateusrdp/oxiguitar
+
+  casks:
+    name: Casks (install, uninstall)
+    needs: plan
+    if: needs.plan.outputs.macos == 'true'
+    runs-on: macos-15
+    # One Mac at a time in this repository, the others waiting their turn.
+    concurrency:
+      group: macos
+      queue: max
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_ENV_HINTS: "1"
+    steps:
+      - uses: actions/checkout@v7
+      # Installed with the Homebrew users have today, not the runner image's.
+      - run: brew update
+      - name: Tap this commit
+        run: |
+          brew tap mateusrdp/oxiguitar "$GITHUB_WORKSPACE"
+          brew trust mateusrdp/oxiguitar
       - name: Install OxiGuitar as the README says
         run: |
           brew install --cask oxiguitar
@@ -89,10 +129,15 @@ jobs:
   ci-success:
     name: ci-success
     if: always()
-    needs: [scripts, casks]
+    needs: [plan, scripts, style, casks]
     runs-on: ubuntu-24.04
     steps:
       - name: Every job passed
         env:
-          PASSED: ${{ needs.scripts.result == 'success' && needs.casks.result == 'success' }}
-        run: '[[ "$PASSED" == true ]]'
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          # Only these two pass: 'skipped' is what the plan had no need of. A
+          # job that GitHub never gave a runner says 'abandoned', and must not
+          # count as tested.
+          jq -e 'all(.[]; . == "success" or . == "skipped")' <<< "$RESULTS"
