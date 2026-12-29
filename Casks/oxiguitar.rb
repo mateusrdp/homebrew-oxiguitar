@@ -1,6 +1,6 @@
 cask "oxiguitar" do
-  version "1.0.1"
-  sha256 "0ba087283a335715dd9f3a06e48071fffc039b5a6456ec9841fe111844618c3a"
+  version "1.0.2"
+  sha256 "608dcf0d7af389904b006a6ab6d75f973937111d45085be57b87bde0314eef08"
 
   url "https://github.com/mateusrdp/oxiguitar/releases/download/v#{version}/OxiGuitar-#{version}-macos-universal.dmg"
   name "OxiGuitar"
