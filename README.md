@@ -84,8 +84,10 @@ secret `PACKAGES_TOKEN`, a token of the maintainer's with contents and
 pull-request write access to this repository (a pull request made with the
 built-in token starts no CI and can't be merged).
 
-CI installs every cask on macOS with the current Homebrew, checks that no
-plugin is quarantined or forgotten by its cask, and uninstalls them all.
+CI checks every cask with Homebrew's own style and audit. When asked, it also
+installs them all on macOS, checks that no plugin is quarantined or forgotten
+by its cask, and uninstalls them: give the pull request the label `test-macos`,
+or run the CI workflow by hand.
 
 To add a plugin, copy the cask of another one, change its names and
 description, and run `scripts/update-casks.sh`.

@@ -26,4 +26,5 @@ decisions; this file only repeats the standing rules.
   changed by `scripts/update-casks.sh`.
 - Check casks with `brew style Casks/*.rb` and
   `brew audit --cask --strict --tap mateusrdp/oxiguitar`. Both also run on
-  Linux; installing needs macOS, so CI does it.
+  Linux, and CI runs them on every change; installing needs macOS, so CI does
+  it when Mateus asks (label `test-macos`, or the CI workflow by hand).
