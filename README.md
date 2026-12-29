@@ -39,6 +39,7 @@ brew install --cask oxiguitar-nam oxiguitar-eq oxiguitar-export
 
 | Cask | What it does |
 | --- | --- |
+| `oxiguitar-abc` | Opens and saves ABC notation (.abc), and copies bars and beats as ABC. |
 | `oxiguitar-ai` | A chat with a language model that reads and writes the score. |
 | `oxiguitar-alphatex` | Opens and saves alphaTex files (.atex), and copies bars as alphaTex. |
 | `oxiguitar-clips` | Plays audio files along with the score. |
