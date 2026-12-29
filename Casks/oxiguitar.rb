@@ -30,5 +30,6 @@ cask "oxiguitar" do
       oxiguitar-picking oxiguitar-vibrato oxiguitar-volume oxiguitar-nam
       oxiguitar-eq oxiguitar-wah oxiguitar-musicxml oxiguitar-midi-file
       oxiguitar-tuxguitar oxiguitar-powertab oxiguitar-tabit
+      oxiguitar-alphatex
   EOS
 end
