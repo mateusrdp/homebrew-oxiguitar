@@ -1,6 +1,6 @@
 cask "oxiguitar-musicxml" do
-  version "1.0.0"
-  sha256 "15effb2d80aaa9fcd6f951f48f06e24b10fa3103549b425aebddfbc223bf6207"
+  version "1.2.0"
+  sha256 "e497c0fd0ab9210d8dc8339ccac441a83ce118c4cf84981cb7f1521fd16556fe"
 
   url "https://github.com/mateusrdp/oxiguitar-musicxml/releases/download/v#{version}/oxiguitar-musicxml-#{version}-macos-universal.zip"
   name "OxiGuitar MusicXML"
